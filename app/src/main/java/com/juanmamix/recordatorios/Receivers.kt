@@ -1,0 +1,76 @@
+package com.juanmamix.recordatorios
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import android.widget.Toast
+import android.os.Handler
+import android.os.Looper
+
+/** Corre [block] fuera del hilo principal sin que Android mate el receiver a mitad de camino. */
+private fun BroadcastReceiver.async(block: () -> Unit) {
+    val result = goAsync()
+    Thread {
+        try {
+            block()
+        } finally {
+            result.finish()
+        }
+    }.start()
+}
+
+/** Suena cuando llega la hora de algún recordatorio (o de reaparecer uno deslizado). */
+class AlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = async { Reconciler.run(context) }
+}
+
+/** Después de reiniciar, actualizar la app, o cambiar hora / zona horaria / permiso de alarmas. */
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = async {
+        Workers.ensure(context)
+        Reconciler.run(context)
+    }
+}
+
+/** Botones de la notificación: Hecho, posponer, y cuando se la desliza. */
+class ActionReceiver : BroadcastReceiver() {
+    companion object {
+        const val ACTION_DONE = "com.juanmamix.recordatorios.HECHO"
+        const val ACTION_SNOOZE = "com.juanmamix.recordatorios.POSPONER"
+        const val ACTION_DISMISSED = "com.juanmamix.recordatorios.DESLIZADA"
+
+        /** Cuánto tarda en reaparecer una notificación deslizada. */
+        const val REAPPEAR_MINUTES = 10
+    }
+
+    override fun onReceive(context: Context, intent: Intent) = async {
+        val ctx = context.applicationContext
+        val r = Notifier.reminderFrom(intent)
+        val now = System.currentTimeMillis()
+        try {
+            when (intent.action) {
+                ACTION_DONE -> {
+                    Notifier.cancel(ctx, r.key)
+                    CalendarRepo.markDone(ctx, r)
+                }
+                ACTION_SNOOZE -> {
+                    Notifier.cancel(ctx, r.key)
+                    val minutes = intent.getIntExtra(Notifier.EXTRA_MINUTES, 15)
+                    CalendarRepo.reschedule(ctx, r, now + minutes * 60_000L)
+                }
+                ACTION_DISMISSED -> {
+                    DismissStore.hideUntil(ctx, r.key, now + REAPPEAR_MINUTES * 60_000L)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("ActionReceiver", "No se pudo actualizar el calendario", e)
+            // Si el calendario falla, al menos que no se pierda: vuelve a aparecer en un rato.
+            DismissStore.hideUntil(ctx, r.key, now + REAPPEAR_MINUTES * 60_000L)
+            Handler(Looper.getMainLooper()).post {
+                Toast.makeText(ctx, "No pude actualizar el calendario: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+        Reconciler.run(ctx)
+    }
+}
