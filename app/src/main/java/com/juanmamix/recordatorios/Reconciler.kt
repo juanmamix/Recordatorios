@@ -11,7 +11,11 @@ import android.util.Log
 object Reconciler {
     private val lock = Any()
 
-    fun run(context: Context) = synchronized(lock) {
+    fun run(context: Context) {
+        synchronized(lock) { runLocked(context) }
+    }
+
+    private fun runLocked(context: Context) {
         val ctx = context.applicationContext
         try {
             if (!CalendarRepo.hasPermission(ctx)) return
