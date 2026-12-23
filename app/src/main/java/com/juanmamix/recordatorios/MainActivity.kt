@@ -111,11 +111,30 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Sincronizando con Google…", Toast.LENGTH_SHORT).show()
             true
         }
+        R.id.action_repeat -> {
+            showRepeatDialog()
+            true
+        }
         R.id.action_battery -> {
             openBatterySettings()
             true
         }
         else -> super.onOptionsItemSelected(item)
+    }
+
+    /** Elegir cada cuánto vuelve a sonar un recordatorio vencido que no se marcó como hecho. */
+    private fun showRepeatDialog() {
+        val options = Prefs.REPEAT_OPTIONS
+        val current = options.indexOf(Prefs.repeatMinutes(this)).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Repetir aviso si no está hecho")
+            .setSingleChoiceItems(options.map { Prefs.describeRepeat(it) }.toTypedArray(), current) { d, which ->
+                Prefs.setRepeatMinutes(this, options[which])
+                io.execute { Reconciler.run(this) }
+                d.dismiss()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun askPermissionsIfNeeded() {

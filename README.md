@@ -13,6 +13,9 @@ recordatorio que se cree o se mueva desde Google Calendar o desde Claude aparece
   como historial y la notificación desaparece.
 - **Posponer**: mueve el evento en el calendario a ahora + 15 min / 1 hora. Cuando llega la nueva
   hora, vuelve a sonar.
+- **Repetir aviso**: si un recordatorio vencido sigue sin marcarse como hecho, la notificación
+  vuelve a sonar cada 1 hora contando desde la hora programada. El intervalo se cambia en el
+  menú (⋮) → **Repetir aviso…**: no repetir, 15 min, 30 min, 1 h, 2 h o 3 h.
 - **Deslizar la notificación**: no cambia el calendario; vuelve a aparecer a los 10 minutos.
 - **Lista**: muestra los pendientes (sin `✅`) de los últimos 30 días y el próximo año.
   Tildar = hecho (con "Deshacer"). Tocar = editar título, fecha y hora. Botón **+** = agregar.

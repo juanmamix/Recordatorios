@@ -34,8 +34,11 @@ object Notifier {
 
     private fun tag(key: String) = TAG_PREFIX + key
 
-    /** Muestra las que faltan y saca las que ya no corresponden. */
-    fun sync(ctx: Context, due: List<Reminder>) {
+    /**
+     * Muestra las que faltan, saca las que ya no corresponden y vuelve a hacer sonar
+     * las que siguen pendientes cuando les toca la próxima repetición.
+     */
+    fun sync(ctx: Context, due: List<Reminder>, now: Long) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val wanted = due.associateBy { tag(it.key) }
         val active = nm.activeNotifications
@@ -43,7 +46,16 @@ object Notifier {
             .map { it.tag }
             .toSet()
         for (t in active) if (t !in wanted) nm.cancel(t, NOTIF_ID)
-        for ((t, r) in wanted) if (t !in active) show(ctx, r)
+        val repeat = Prefs.repeatMinutes(ctx)
+        val rounds = AlertStore.all(ctx)
+        for ((t, r) in wanted) {
+            val round = AlertStore.currentRound(r, now, repeat)
+            val alreadyAlerted = rounds[r.key] ?: -1
+            if (t !in active || alreadyAlerted < round) {
+                show(ctx, r, repeated = round > 0 && alreadyAlerted >= 0)
+                AlertStore.set(ctx, r.key, round)
+            }
+        }
     }
 
     fun cancel(ctx: Context, key: String) {
@@ -77,7 +89,7 @@ object Notifier {
         recurring = i.getBooleanExtra(EXTRA_RECURRING, false),
     )
 
-    private fun show(ctx: Context, r: Reminder) {
+    private fun show(ctx: Context, r: Reminder, repeated: Boolean) {
         val open = PendingIntent.getActivity(
             ctx, 0,
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -86,12 +98,14 @@ object Notifier {
         val n = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif)
             .setContentTitle(r.title)
-            .setContentText(TimeFormat.describe(r.alertTime))
+            .setContentText(
+                if (repeated) "Sigue pendiente · era para ${TimeFormat.describe(r.alertTime)}"
+                else TimeFormat.describe(r.alertTime)
+            )
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setOnlyAlertOnce(true)
             .setWhen(r.alertTime)
             .setShowWhen(true)
             .setContentIntent(open)

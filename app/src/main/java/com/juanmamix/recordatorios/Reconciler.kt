@@ -21,19 +21,25 @@ object Reconciler {
             if (!CalendarRepo.hasPermission(ctx)) return
             val cal = CalendarRepo.findCalendar(ctx)
             if (cal == null) {
-                Notifier.sync(ctx, emptyList())
+                Notifier.sync(ctx, emptyList(), 0L)
                 AlarmScheduler.schedule(ctx, null)
                 return
             }
             val now = System.currentTimeMillis()
             val pending = CalendarRepo.pending(ctx, cal.id)
-            DismissStore.prune(ctx, pending.map { it.key }.toSet(), now)
+            val keys = pending.map { it.key }.toSet()
+            DismissStore.prune(ctx, keys, now)
+            AlertStore.prune(ctx, keys)
             val hidden = DismissStore.all(ctx)
 
             val due = pending.filter { it.alertTime <= now && it.key !in hidden }
-            Notifier.sync(ctx, due)
+            Notifier.sync(ctx, due, now)
 
-            val next = (pending.map { it.alertTime } + hidden.values).filter { it > now }.minOrNull()
+            // Próximo momento: un recordatorio nuevo, una notificación deslizada que reaparece,
+            // o la siguiente repetición de uno vencido que sigue sin hacerse.
+            val repeat = Prefs.repeatMinutes(ctx)
+            val repeats = due.mapNotNull { AlertStore.nextRepeat(it, now, repeat) }
+            val next = (pending.map { it.alertTime } + hidden.values + repeats).filter { it > now }.minOrNull()
             AlarmScheduler.schedule(ctx, next)
         } catch (e: Exception) {
             Log.e("Reconciler", "Error revisando recordatorios", e)
