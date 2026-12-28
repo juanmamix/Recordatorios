@@ -8,17 +8,20 @@ recordatorio que se cree o se mueva desde Google Calendar o desde Claude aparece
 ## Cómo funciona
 
 - **Notificación persistente**: cuando llega la hora de un evento del calendario
-  "Recordatorios", aparece una notificación fija con tres botones: **Hecho**, **15 min** y **1 hora**.
+  "Recordatorios", aparece una notificación fija con tres botones: **Hecho**, **15 min** y **Más…**.
+- **Más…**: abre una hoja sin entrar a la app, para posponer (15 min, 1 h, 3 h, esta noche,
+  mañana 9:00, el lunes o fecha a elección), cambiar el estado, marcar hecho o cancelar.
 - **Hecho**: agrega `✅ ` al principio del título del evento. El evento queda en el calendario
   como historial y la notificación desaparece.
-- **Posponer**: mueve el evento en el calendario a ahora + 15 min / 1 hora. Cuando llega la nueva
-  hora, vuelve a sonar.
+- **Posponer**: mueve el evento en el calendario. El recordatorio vuelve a quedar pendiente y
+  suena cuando llega la nueva hora.
 - **Repetir aviso**: si un recordatorio vencido sigue sin marcarse como hecho, la notificación
   vuelve a sonar cada 1 hora contando desde la hora programada. El intervalo se cambia en el
   menú (⋮) → **Repetir aviso…**: no repetir, 15 min, 30 min, 1 h, 2 h o 3 h.
 - **Deslizar la notificación**: no cambia el calendario; vuelve a aparecer a los 10 minutos.
-- **Lista**: muestra los pendientes (sin `✅`) de los últimos 30 días y el próximo año.
-  Tildar = hecho (con "Deshacer"). Tocar = editar título, fecha y hora. Botón **+** = agregar.
+- **Lista**: agrupa en Vencidos, Hoy, Mañana, Próximos y En espera (de los últimos 30 días y
+  el próximo año). Tildar = hecho (con "Deshacer"). Tocar = la misma hoja de opciones, más
+  **Editar**. Botón **+** = agregar.
 - **Eventos de todo el día** suenan a las 9:00.
 - **Eventos que se repiten**: hecho/posponer/editar afecta solo esa fecha (crea una excepción
   en la serie), no toda la serie.
@@ -27,8 +30,28 @@ recordatorio que se cree o se mueva desde Google Calendar o desde Claude aparece
 - Cuando cambia algo en el calendario (por ejemplo, lo sincroniza Google) la app lo nota en
   segundos; además revisa cada 15 minutos por las dudas.
 
-Un evento pendiente es cualquier evento del calendario "Recordatorios" cuyo título **no**
-empiece con `✅` ni con `📋`. Para que Claude marque algo como hecho, alcanza con agregar `✅ ` al título.
+### Estados (para Claude o para editar a mano)
+
+El estado es un prefijo del **título** del evento. Para cambiarlo se reemplaza el prefijo; el
+resto del título no cambia.
+
+| Estado | Título | Qué hace la app |
+|---|---|---|
+| Pendiente | `Llamar al banco` | Avisa a la hora y repite |
+| En curso | `▶️ Llamar al banco` | Avisa una vez, sin repetir; se muestra con la etiqueta |
+| En espera | `⏸️ Llamar al banco` | No avisa; queda en la sección "En espera" |
+| Hecho | `✅ Llamar al banco` | No se muestra |
+| Cancelado | `❌ Llamar al banco` | No se muestra |
+
+Si Claude reprograma un recordatorio en espera y tiene que volver a sonar, hay que quitarle el `⏸️ `.
+Como los demás eventos de la lista, uno en espera deja de verse 30 días después de su fecha.
+Los títulos que empiezan con `📋` son listas, no recordatorios.
+
+## Diseño
+
+Interfaz inspirada en iOS: títulos grandes, filas agrupadas en tarjetas, casillas redondas y
+efecto vidrio (desenfoque real en la barra inferior en Android 12 o superior; en versiones
+anteriores queda translúcida). Tiene modo claro y oscuro.
 
 ## Listas
 

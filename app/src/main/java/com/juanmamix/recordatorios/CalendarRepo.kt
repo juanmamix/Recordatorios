@@ -26,7 +26,6 @@ data class CalendarInfo(
 /** Lectura y escritura del calendario "Recordatorios" a través del Calendar Provider de Android. */
 object CalendarRepo {
     const val CALENDAR_NAME = "Recordatorios"
-    const val DONE_PREFIX = "✅"
     private const val TAG = "CalendarRepo"
     private const val DEFAULT_DURATION = 15 * 60 * 1000L
     private const val DAY = 24 * 60 * 60 * 1000L
@@ -105,7 +104,7 @@ object CalendarRepo {
                     allDay = c.getInt(4) != 0,
                     recurring = !c.getString(5).isNullOrBlank(),
                 )
-                if (!r.done && r.alertTime >= now - LOOKBACK_DAYS * DAY) out += r
+                if (!r.state.closed && r.alertTime >= now - LOOKBACK_DAYS * DAY) out += r
             }
         }
         return out.sortedBy { it.alertTime }
@@ -146,9 +145,9 @@ object CalendarRepo {
         }
     }
 
-    /** Marca como hecho agregando "✅ " al título. Devuelve el id del evento modificado. */
-    fun markDone(ctx: Context, r: Reminder): Long =
-        writeInstance(ctx, r, ContentValues().apply { put(Events.TITLE, "$DONE_PREFIX ${r.title}") })
+    /** Cambia el prefijo de estado del título. Devuelve el id del evento modificado. */
+    fun setState(ctx: Context, r: Reminder, state: ReminderState): Long =
+        writeInstance(ctx, r, ContentValues().apply { put(Events.TITLE, state.compose(r.text)) })
 
     /** Deshace un "hecho": vuelve a poner el título original. */
     fun setTitle(ctx: Context, eventId: Long, title: String) {
@@ -156,13 +155,13 @@ object CalendarRepo {
         ctx.contentResolver.update(ContentUris.withAppendedId(Events.CONTENT_URI, eventId), v, null, null)
     }
 
-    /** Pospone / mueve el recordatorio a [newStart]. */
+    /** Pospone / mueve el recordatorio a [newStart]. Vuelve a quedar pendiente, para que suene. */
     fun reschedule(ctx: Context, r: Reminder, newStart: Long): Long =
-        writeInstance(ctx, r, timeValues(r, newStart))
+        writeInstance(ctx, r, timeValues(r, newStart).apply { put(Events.TITLE, r.text) })
 
     fun update(ctx: Context, r: Reminder, title: String, newStart: Long): Long {
         val v = if (newStart != r.alertTime || r.allDay) timeValues(r, newStart) else ContentValues()
-        v.put(Events.TITLE, title)
+        v.put(Events.TITLE, r.state.compose(title))
         return writeInstance(ctx, r, v)
     }
 

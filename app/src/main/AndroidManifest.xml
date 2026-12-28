@@ -34,6 +34,13 @@
         </activity>
 
         <activity
+            android:name=".QuickActionsActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Recordatorios.Transparent" />
+
+        <activity
             android:name=".ListActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity" />

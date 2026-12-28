@@ -13,6 +13,10 @@ object DismissStore {
         prefs(ctx).edit().putLong(key, until).apply()
     }
 
+    fun show(ctx: Context, key: String) {
+        prefs(ctx).edit().remove(key).apply()
+    }
+
     /** Borra entradas vencidas o de recordatorios que ya no están pendientes. */
     fun prune(ctx: Context, keepKeys: Set<String>, now: Long) {
         val p = prefs(ctx)

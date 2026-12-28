@@ -6,9 +6,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 
 object Notifier {
     const val CHANNEL_ID = "recordatorios"
@@ -43,17 +45,18 @@ object Notifier {
         val wanted = due.associateBy { tag(it.key) }
         val active = nm.activeNotifications
             .filter { it.id == NOTIF_ID && it.tag?.startsWith(TAG_PREFIX) == true }
-            .map { it.tag }
-            .toSet()
-        for (t in active) if (t !in wanted) nm.cancel(t, NOTIF_ID)
+            .associate { it.tag to it.notification.extras.getString(EXTRA_TITLE) }
+        for (t in active.keys) if (t !in wanted) nm.cancel(t, NOTIF_ID)
         val repeat = Prefs.repeatMinutes(ctx)
         val rounds = AlertStore.all(ctx)
         for ((t, r) in wanted) {
             val round = AlertStore.currentRound(r, now, repeat)
             val alreadyAlerted = rounds[r.key] ?: -1
-            if (t !in active || alreadyAlerted < round) {
-                show(ctx, r, repeated = round > 0 && alreadyAlerted >= 0)
-                AlertStore.set(ctx, r.key, round)
+            val ring = t !in active || (r.state == ReminderState.PENDING && alreadyAlerted < round)
+            // Si cambió el texto o el estado, se actualiza sin volver a sonar.
+            if (ring || active[t] != r.title) {
+                show(ctx, r, repeated = ring && round > 0 && alreadyAlerted >= 0, silent = !ring)
+                if (ring) AlertStore.set(ctx, r.key, round)
             }
         }
     }
@@ -62,17 +65,30 @@ object Notifier {
         ctx.getSystemService(NotificationManager::class.java).cancel(tag(key), NOTIF_ID)
     }
 
+    private fun fill(i: Intent, r: Reminder): Intent = i
+        .putExtra(EXTRA_EVENT_ID, r.eventId)
+        .putExtra(EXTRA_BEGIN, r.begin)
+        .putExtra(EXTRA_END, r.end)
+        .putExtra(EXTRA_TITLE, r.title)
+        .putExtra(EXTRA_ALL_DAY, r.allDay)
+        .putExtra(EXTRA_RECURRING, r.recurring)
+
+    /** Abre la hoja con todas las opciones: posponer y estados. */
+    private fun moreIntent(ctx: Context, r: Reminder): PendingIntent {
+        val i = fill(Intent(ctx, QuickActionsActivity::class.java), r)
+            .setData(Uri.parse("recordatorio://${Uri.encode(r.key)}/mas"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        return PendingIntent.getActivity(
+            ctx, 0, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+    }
+
     private fun actionIntent(ctx: Context, r: Reminder, action: String, minutes: Int = 0): PendingIntent {
         val i = Intent(ctx, ActionReceiver::class.java).apply {
             this.action = action
             // La URI hace que cada PendingIntent sea distinto por recordatorio y acción.
             data = Uri.parse("recordatorio://${r.key}/$action/$minutes")
-            putExtra(EXTRA_EVENT_ID, r.eventId)
-            putExtra(EXTRA_BEGIN, r.begin)
-            putExtra(EXTRA_END, r.end)
-            putExtra(EXTRA_TITLE, r.title)
-            putExtra(EXTRA_ALL_DAY, r.allDay)
-            putExtra(EXTRA_RECURRING, r.recurring)
+            fill(this, r)
             putExtra(EXTRA_MINUTES, minutes)
         }
         return PendingIntent.getBroadcast(
@@ -89,7 +105,7 @@ object Notifier {
         recurring = i.getBooleanExtra(EXTRA_RECURRING, false),
     )
 
-    private fun show(ctx: Context, r: Reminder, repeated: Boolean) {
+    private fun show(ctx: Context, r: Reminder, repeated: Boolean, silent: Boolean) {
         val open = PendingIntent.getActivity(
             ctx, 0,
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -97,11 +113,17 @@ object Notifier {
         )
         val n = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif)
-            .setContentTitle(r.title)
+            .setContentTitle(r.text)
             .setContentText(
-                if (repeated) "Sigue pendiente · era para ${TimeFormat.describe(r.alertTime)}"
-                else TimeFormat.describe(r.alertTime)
+                when {
+                    r.state == ReminderState.IN_PROGRESS -> "En curso · ${TimeFormat.describe(r.alertTime)}"
+                    repeated -> "Sigue pendiente · era para ${TimeFormat.describe(r.alertTime)}"
+                    else -> TimeFormat.describe(r.alertTime)
+                }
             )
+            .addExtras(Bundle().apply { putString(EXTRA_TITLE, r.title) })
+            .setSilent(silent)
+            .setColor(ContextCompat.getColor(ctx, R.color.accent))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
@@ -112,7 +134,7 @@ object Notifier {
             .setDeleteIntent(actionIntent(ctx, r, ActionReceiver.ACTION_DISMISSED))
             .addAction(R.drawable.ic_check, "Hecho", actionIntent(ctx, r, ActionReceiver.ACTION_DONE))
             .addAction(R.drawable.ic_snooze, "15 min", actionIntent(ctx, r, ActionReceiver.ACTION_SNOOZE, 15))
-            .addAction(R.drawable.ic_snooze, "1 hora", actionIntent(ctx, r, ActionReceiver.ACTION_SNOOZE, 60))
+            .addAction(R.drawable.ic_more, "Más…", moreIntent(ctx, r))
             .build()
         try {
             NotificationManagerCompat.from(ctx).notify(tag(r.key), NOTIF_ID, n)

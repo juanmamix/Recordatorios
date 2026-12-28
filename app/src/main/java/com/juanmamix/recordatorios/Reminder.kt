@@ -19,7 +19,10 @@ data class Reminder(
     /** Identifica la instancia: mismo evento a otra hora es otra instancia. */
     val key: String get() = "$eventId:$begin"
 
-    val done: Boolean get() = title.trimStart().startsWith(CalendarRepo.DONE_PREFIX)
+    val state: ReminderState get() = ReminderState.parse(title).first
+
+    /** El título sin el prefijo de estado. */
+    val text: String get() = ReminderState.parse(title).second.ifEmpty { "(sin título)" }
 
     /** Momento en que tiene que sonar. Los eventos de todo el día suenan a las 9:00. */
     val alertTime: Long

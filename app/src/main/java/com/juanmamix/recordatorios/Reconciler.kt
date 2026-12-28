@@ -33,13 +33,16 @@ object Reconciler {
             AlertStore.prune(ctx, keys)
             val hidden = DismissStore.all(ctx)
 
-            val due = pending.filter { it.alertTime <= now && it.key !in hidden }
+            // "En espera" no avisa; "En curso" avisa una vez y no insiste.
+            val due = pending.filter {
+                it.alertTime <= now && it.key !in hidden && it.state != ReminderState.WAITING
+            }
             Notifier.sync(ctx, due, now)
 
             // Próximo momento: un recordatorio nuevo, una notificación deslizada que reaparece,
             // o la siguiente repetición de uno vencido que sigue sin hacerse.
             val repeat = Prefs.repeatMinutes(ctx)
-            val repeats = due.mapNotNull { AlertStore.nextRepeat(it, now, repeat) }
+            val repeats = due.filter { it.state == ReminderState.PENDING }.mapNotNull { AlertStore.nextRepeat(it, now, repeat) }
             val next = (pending.map { it.alertTime } + hidden.values + repeats).filter { it > now }.minOrNull()
             AlarmScheduler.schedule(ctx, next)
         } catch (e: Exception) {

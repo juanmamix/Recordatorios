@@ -17,6 +17,7 @@ class ListsAdapter(private val onClick: (Checklist) -> Unit) : RecyclerView.Adap
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val name: TextView = v.findViewById(R.id.name)
         val summary: TextView = v.findViewById(R.id.summary)
+        val divider: View = v.findViewById(R.id.divider)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
@@ -26,10 +27,12 @@ class ListsAdapter(private val onClick: (Checklist) -> Unit) : RecyclerView.Adap
 
     override fun onBindViewHolder(h: VH, position: Int) {
         val l = items[position]
+        h.itemView.groupedBackground(position == 0, position == items.lastIndex)
+        h.divider.visibility = if (position == items.lastIndex) View.GONE else View.VISIBLE
         h.name.text = l.name
         h.summary.text = when {
             l.items.isEmpty() -> "Vacía"
-            l.pendingCount == 0 -> "Todo hecho ✅"
+            l.pendingCount == 0 -> "Todo hecho"
             else -> "${l.pendingCount} de ${l.items.size} pendientes"
         }
         h.itemView.setOnClickListener { onClick(l) }

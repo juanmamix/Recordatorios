@@ -16,21 +16,21 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.CalendarContract
 import android.provider.Settings
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
@@ -64,14 +64,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var empty: TextView
     private lateinit var fab: FloatingActionButton
     private var calendar: CalendarInfo? = null
-    private lateinit var nav: BottomNavigationView
+    private lateinit var header: TextView
+    private lateinit var tabBar: GlassView
     private lateinit var listsAdapter: ListsAdapter
     private lateinit var recycler: RecyclerView
     private var reminders: List<Reminder> = emptyList()
     private var lists: List<Checklist> = emptyList()
     private var newListRequested = false
 
-    private val showingLists: Boolean get() = nav.selectedItemId == R.id.tab_lists
+    private var showingLists = false
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
@@ -82,14 +83,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Dibujar detrás de las barras del sistema también antes de Android 15.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
-        val root = findViewById<View>(R.id.root)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        setSupportActionBar(findViewById<MaterialToolbar>(R.id.toolbar))
+        Glass.applyInsets(
+            findViewById(R.id.root), findViewById(R.id.backdrop),
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            findViewById(R.id.tabBar), findViewById(R.id.fab),
+        )
 
         banner = findViewById(R.id.banner)
         bannerText = findViewById(R.id.bannerText)
@@ -97,21 +98,18 @@ class MainActivity : AppCompatActivity() {
         empty = findViewById(R.id.empty)
         fab = findViewById(R.id.fab)
 
-        adapter = ReminderAdapter(onCheck = ::markDone, onClick = { showEditor(it) })
+        adapter = ReminderAdapter(onCheck = ::markDone, onClick = ::showOptions)
         listsAdapter = ListsAdapter { startActivity(ListActivity.intent(this, it.eventId)) }
         recycler = findViewById(R.id.list)
         recycler.layoutManager = LinearLayoutManager(this)
         fab.setOnClickListener { if (showingLists) newList() else showEditor(null) }
-        nav = findViewById(R.id.nav)
-        nav.setOnItemSelectedListener {
-            // selectedItemId recién cambia después de este callback.
-            show(it.itemId == R.id.tab_lists)
-            true
-        }
-        if (savedInstanceState != null) {
-            nav.selectedItemId = savedInstanceState.getInt("tab", R.id.tab_reminders)
-        }
-        show(showingLists)
+        header = findViewById(R.id.header)
+        tabBar = findViewById(R.id.tabBar)
+        tabBar.attach(findViewById(R.id.backdrop))
+        findViewById<View>(R.id.tabReminders).setOnClickListener { selectTab(false) }
+        findViewById<View>(R.id.tabLists).setOnClickListener { selectTab(true) }
+        findViewById<View>(R.id.menuButton).setOnClickListener(::showMenu)
+        selectTab(savedInstanceState?.getBoolean("lists") == true)
         if (savedInstanceState == null) handleIntent(intent)
 
         askPermissionsIfNeeded()
@@ -124,13 +122,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
-        if (intent.getBooleanExtra(EXTRA_LISTS, false)) nav.selectedItemId = R.id.tab_lists
+        if (intent.getBooleanExtra(EXTRA_LISTS, false)) selectTab(true)
         newListRequested = intent.getBooleanExtra(EXTRA_NEW_LIST, false)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putInt("tab", nav.selectedItemId)
+        outState.putBoolean("lists", showingLists)
     }
 
     override fun onResume() {
@@ -146,27 +144,36 @@ class MainActivity : AppCompatActivity() {
         contentResolver.unregisterContentObserver(observer)
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.main, menu)
-        return true
+    private fun showMenu(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        popup.menuInflater.inflate(R.menu.main, popup.menu)
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_sync -> {
+                    calendar?.let { cal -> io.execute { CalendarRepo.requestSync(cal) } }
+                    refresh()
+                    Toast.makeText(this, "Sincronizando con Google…", Toast.LENGTH_SHORT).show()
+                }
+                R.id.action_repeat -> showRepeatDialog()
+                R.id.action_battery -> openBatterySettings()
+            }
+            true
+        }
+        popup.show()
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        R.id.action_sync -> {
-            calendar?.let { cal -> io.execute { CalendarRepo.requestSync(cal) } }
-            refresh()
-            Toast.makeText(this, "Sincronizando con Google…", Toast.LENGTH_SHORT).show()
-            true
+    private fun selectTab(lists: Boolean) {
+        showingLists = lists
+        listOf(R.id.tabReminders to !lists, R.id.tabLists to lists).forEach { (id, selected) ->
+            val tab = findViewById<ViewGroup>(id)
+            tab.isSelected = selected
+            val color = ContextCompat.getColor(this, if (selected) R.color.accent else R.color.label_secondary)
+            (tab.getChildAt(0) as ImageView).setColorFilter(color)
+            (tab.getChildAt(1) as TextView).setTextColor(color)
         }
-        R.id.action_repeat -> {
-            showRepeatDialog()
-            true
-        }
-        R.id.action_battery -> {
-            openBatterySettings()
-            true
-        }
-        else -> super.onOptionsItemSelected(item)
+        show(lists)
+        recycler.scrollToPosition(0)
+        tabBar.invalidate()
     }
 
     /** Elegir cada cuánto vuelve a sonar un recordatorio vencido que no se marcó como hecho. */
@@ -222,13 +229,14 @@ class MainActivity : AppCompatActivity() {
     private fun show(listsTab: Boolean) {
         adapter.items = reminders
         listsAdapter.items = lists
+        tabBar.post { tabBar.invalidate() }
         val wanted = if (listsTab) listsAdapter else adapter
         if (recycler.adapter !== wanted) recycler.adapter = wanted
         empty.text = if (listsTab) "No hay listas todavía.\nTocá + para crear una." else "Nada pendiente 🎉"
         empty.visibility = if (wanted.itemCount == 0) View.VISIBLE else View.GONE
         fab.contentDescription = if (listsTab) "Nueva lista" else "Agregar recordatorio"
         fab.isEnabled = calendar?.writable == true
-        supportActionBar?.title = getString(if (listsTab) R.string.tab_lists else R.string.app_name)
+        header.text = getString(if (listsTab) R.string.tab_lists else R.string.app_name)
     }
 
     private fun newList() {
@@ -312,13 +320,32 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun markDone(r: Reminder) {
+    private fun showOptions(r: Reminder) {
+        showReminderSheet(r, canEdit = true) { choice ->
+            when (choice) {
+                SheetChoice.Edit -> showEditor(r)
+                is SheetChoice.State -> changeState(r, choice.state)
+                is SheetChoice.Snoozed -> io.execute {
+                    val result = runCatching { ReminderActions.snoozeUntil(this, r, choice.until) }
+                    Reconciler.run(this)
+                    main.post {
+                        result.onFailure { toastError(it) }
+                        refresh()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun markDone(r: Reminder) = changeState(r, ReminderState.DONE)
+
+    private fun changeState(r: Reminder, state: ReminderState) {
         io.execute {
-            val result = runCatching { CalendarRepo.markDone(this, r) }
+            val result = runCatching { ReminderActions.setState(this, r, state) }
             Reconciler.run(this)
             main.post {
                 result.onSuccess { id ->
-                    Snackbar.make(findViewById(R.id.root), "Hecho: ${r.title}", Snackbar.LENGTH_LONG)
+                    Snackbar.make(findViewById(R.id.root), "${state.label}: ${r.text}", Snackbar.LENGTH_LONG)
                         .setAnchorView(fab)
                         .setAction("Deshacer") {
                             io.execute {
@@ -351,7 +378,7 @@ class MainActivity : AppCompatActivity() {
         val titleInput = view.findViewById<EditText>(R.id.titleInput)
         val dateButton = view.findViewById<Button>(R.id.dateButton)
         val timeButton = view.findViewById<Button>(R.id.timeButton)
-        titleInput.setText(existing?.title ?: "")
+        titleInput.setText(existing?.text ?: "")
 
         fun updateButtons() {
             dateButton.text = when_.toLocalDate().format(TimeFormat.dateOnly)

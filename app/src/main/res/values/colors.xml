@@ -1,9 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="brand">#1E6B52</color>
-    <color name="overdue">#C62828</color>
     <color name="launcher_bg">#1E6B52</color>
-    <color name="widget_bg">#FFF7FAF8</color>
+    <color name="accent">#1F8A68</color>
+    <color name="overdue">#E5372D</color>
+    <color name="in_progress">#0A7AFF</color>
+    <color name="waiting">#C9740A</color>
+    <color name="label">#101412</color>
+    <color name="label_secondary">#6C736F</color>
+    <color name="separator">#1F3C3C43</color>
+    <color name="screen_top">#EEF3F4</color>
+    <color name="screen_bottom">#F2F2F7</color>
+    <color name="blob_a">#5534C79A</color>
+    <color name="blob_b">#444C8DFF</color>
+    <color name="card">#D9FFFFFF</color>
+    <color name="card_stroke">#80FFFFFF</color>
+    <color name="glass">#99FFFFFF</color>
+    <color name="glass_solid">#F2FFFFFF</color>
+    <color name="glass_stroke">#B3FFFFFF</color>
+    <color name="sheet">#E8F4F5F7</color>
+    <color name="chip">#FFFFFFFF</color>
+    <color name="widget_bg">#E6F7FAF8</color>
     <color name="widget_text">#FF17201C</color>
     <color name="widget_text_done">#FF75807A</color>
     <color name="widget_accent">#FF1E6B52</color>

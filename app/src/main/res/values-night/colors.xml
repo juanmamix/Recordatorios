@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_bg">#FF18211D</color>
+    <color name="accent">#4FD1A5</color>
+    <color name="overdue">#FF6961</color>
+    <color name="in_progress">#5AA8FF</color>
+    <color name="waiting">#FFB340</color>
+    <color name="label">#F2F4F3</color>
+    <color name="label_secondary">#98A09C</color>
+    <color name="separator">#33EBEBF5</color>
+    <color name="screen_top">#0B1210</color>
+    <color name="screen_bottom">#000000</color>
+    <color name="blob_a">#5527A57C</color>
+    <color name="blob_b">#44305FBF</color>
+    <color name="card">#C71C1C1E</color>
+    <color name="card_stroke">#1FFFFFFF</color>
+    <color name="glass">#991E2022</color>
+    <color name="glass_solid">#F21E2022</color>
+    <color name="glass_stroke">#29FFFFFF</color>
+    <color name="sheet">#EB161719</color>
+    <color name="chip">#FF2C2C2E</color>
+    <color name="widget_bg">#E618211D</color>
     <color name="widget_text">#FFE3EAE6</color>
     <color name="widget_text_done">#FF8B968F</color>
     <color name="widget_accent">#FF7FD1B2</color>

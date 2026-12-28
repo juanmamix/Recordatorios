@@ -1,25 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:gravity="center_vertical"
-    android:minHeight="56dp"
-    android:orientation="horizontal"
-    android:paddingStart="8dp"
-    android:paddingEnd="16dp">
+    android:foreground="?attr/selectableItemBackground">
 
-    <CheckBox
-        android:id="@+id/check"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:contentDescription="Tildar" />
+        android:gravity="center_vertical"
+        android:minHeight="54dp"
+        android:orientation="horizontal"
+        android:paddingEnd="16dp">
 
-    <TextView
-        android:id="@+id/text"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:paddingVertical="10dp"
-        android:textAppearance="?attr/textAppearanceBodyLarge" />
-</LinearLayout>
+        <CheckBox
+            android:id="@+id/check"
+            android:layout_width="52dp"
+            android:layout_height="48dp"
+            android:button="@null"
+            android:contentDescription="Tildar"
+            android:drawableStart="@drawable/check_circle"
+            android:paddingStart="14dp" />
+
+        <TextView
+            android:id="@+id/text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingVertical="12dp"
+            android:textColor="@color/label"
+            android:textSize="17sp" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/divider"
+        android:layout_width="match_parent"
+        android:layout_height="1px"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="52dp"
+        android:background="@color/separator" />
+</FrameLayout>

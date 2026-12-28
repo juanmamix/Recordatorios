@@ -52,12 +52,12 @@ class ActionReceiver : BroadcastReceiver() {
             when (intent.action) {
                 ACTION_DONE -> {
                     Notifier.cancel(ctx, r.key)
-                    CalendarRepo.markDone(ctx, r)
+                    ReminderActions.setState(ctx, r, ReminderState.DONE)
                 }
                 ACTION_SNOOZE -> {
                     Notifier.cancel(ctx, r.key)
                     val minutes = intent.getIntExtra(Notifier.EXTRA_MINUTES, 15)
-                    CalendarRepo.reschedule(ctx, r, now + minutes * 60_000L)
+                    ReminderActions.snoozeUntil(ctx, r, now + minutes * 60_000L)
                 }
                 ACTION_DISMISSED -> {
                     DismissStore.hideUntil(ctx, r.key, now + REAPPEAR_MINUTES * 60_000L)
