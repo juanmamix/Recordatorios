@@ -72,7 +72,7 @@ Cada lista es **un evento** del calendario "Recordatorios". No aparece como reco
 | Campo | Valor |
 |---|---|
 | Título | `📋 ` + nombre de la lista, p. ej. `📋 Súper` |
-| Fecha | Todo el día, **1 de enero de 2035** (fecha fija, ver abajo) |
+| Fecha | Todo el día, **la fecha de hoy** (la del día en que se crea o se edita) |
 | Descripción | Un ítem por línea: `☐ ` pendiente, `✅ ` hecho |
 | Repetición / avisos | Ninguno |
 
@@ -82,8 +82,10 @@ Cada lista es **un evento** del calendario "Recordatorios". No aparece como reco
 ✅ Café
 ```
 
-La app reconoce las listas por el `📋` del título, **no** por la fecha. La fecha fija lejana evita
-que las listas ensucien la agenda, y que el teléfono deje de sincronizarlas cuando quedan viejas.
+La app reconoce las listas por el `📋` del título, **no** por la fecha. Pero la fecha importa para
+sincronizar: el teléfono no baja eventos muy lejanos (con 2035 la lista no aparecía). Por eso cada
+cambio hecho desde la app o el widget mueve la lista a hoy, y si una pasa más de 90 días sin
+cambios la app la trae a hoy sola. En Google Calendar se ve como un evento de todo el día que no suena.
 
 Al leer, la app es tolerante: una línea sin casilla cuenta como pendiente; también entiende
 `[ ]` / `[x]`, viñetas (`- `) y el HTML que genera el editor web de Google Calendar. Cuando la app
@@ -91,11 +93,12 @@ guarda un cambio, reescribe la descripción en el formato canónico de arriba.
 
 **Instrucciones para Claude** (con el conector de Google Calendar):
 
-- *Ver las listas*: buscar en el calendario "Recordatorios" los eventos del 1/1/2035 (o buscar `📋`).
-- *Crear*: un evento de todo el día el 2035-01-01 en el calendario "Recordatorios", con el título
-  y la descripción de la tabla.
+- *Ver las listas*: buscar `📋` en el calendario "Recordatorios" (pueden tener cualquier fecha).
+- *Crear*: un evento de todo el día **con la fecha de hoy** en el calendario "Recordatorios", con
+  el título y la descripción de la tabla, sin notificaciones.
 - *Editar*: **leer el evento justo antes**, cambiar solo las líneas necesarias y guardar la
-  descripción completa, para no pisar lo que se tildó en el teléfono.
+  descripción completa, para no pisar lo que se tildó en el teléfono. En el mismo cambio, **mover
+  el evento a la fecha de hoy**.
 - *Borrar*: eliminar el evento.
 
 Por ejemplo, alcanza con pedir: *"agregá huevos y yerba a la lista Súper del calendario

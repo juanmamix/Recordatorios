@@ -26,6 +26,7 @@ object Reconciler {
                 AlarmScheduler.schedule(ctx, null)
                 return
             }
+            if (cal.writable) ListRepo.renewStale(ctx, cal.id)
             val now = System.currentTimeMillis()
             val pending = CalendarRepo.pending(ctx, cal.id)
             val keys = pending.map { it.key }.toSet()

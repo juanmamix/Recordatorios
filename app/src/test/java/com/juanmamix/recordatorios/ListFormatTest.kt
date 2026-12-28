@@ -1,5 +1,6 @@
 package com.juanmamix.recordatorios
 
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -44,6 +45,14 @@ class ListFormatTest {
         val back = ListFormat.parse(ListFormat.serialize(items))
         assertEquals(listOf(pending("- guion"), done("✅ doble"), pending("dos líneas")), back)
         assertEquals(back, ListFormat.parse(ListFormat.serialize(back)))
+    }
+
+    @Test fun cuandoSeRenuevaLaFecha() {
+        val hoy = LocalDate.of(2026, 12, 28)
+        assertFalse(ListFormat.needsRenewal(hoy, hoy))
+        assertFalse(ListFormat.needsRenewal(hoy.minusDays(90), hoy))
+        assertTrue(ListFormat.needsRenewal(hoy.minusDays(91), hoy))
+        assertTrue(ListFormat.needsRenewal(LocalDate.of(2035, 1, 1), hoy))
     }
 
     @Test fun titulos() {

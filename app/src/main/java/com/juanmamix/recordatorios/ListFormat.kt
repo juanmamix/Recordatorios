@@ -1,5 +1,7 @@
 package com.juanmamix.recordatorios
 
+import java.time.LocalDate
+
 data class ListItem(val text: String, val done: Boolean)
 
 /**
@@ -14,6 +16,7 @@ object ListFormat {
     const val TITLE_PREFIX = "📋"
     private const val PENDING = "☐"
     private const val DONE = "✅"
+    private const val RENEW_AFTER_DAYS = 90L
 
     private val pendingMarks = listOf("☐", "⬜", "□", "[ ]", "[]")
     private val doneMarks = listOf("✅", "☑", "✔", "[x]", "[X]")
@@ -22,6 +25,10 @@ object ListFormat {
     private val htmlTag = Regex("</?(br|p|div|ul|ol|li|span|b|i|u|a|em|strong|html-blob)(\\s[^<>]*)?/?>", RegexOption.IGNORE_CASE)
     private val htmlBreak = Regex("<br\\s*/?>|</?(p|div|ul|ol|li)(\\s[^<>]*)?>", RegexOption.IGNORE_CASE)
     private val entity = Regex("&(#[0-9]{1,7}|#x[0-9a-fA-F]{1,6}|amp|lt|gt|quot|apos|nbsp);")
+
+    /** A los [RENEW_AFTER_DAYS] días sin cambios se renueva la fecha, mucho antes de dejar de sincronizar. */
+    fun needsRenewal(date: LocalDate, today: LocalDate): Boolean =
+        date.isBefore(today.minusDays(RENEW_AFTER_DAYS)) || date.isAfter(today.plusDays(1))
 
     fun isListTitle(title: String?): Boolean = title?.trimStart()?.startsWith(TITLE_PREFIX) == true
 
