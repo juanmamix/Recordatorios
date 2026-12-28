@@ -59,16 +59,24 @@
                 android:layout_gravity="center"
                 android:text="Nada pendiente 🎉"
                 android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:gravity="center"
                 android:visibility="gone" />
+
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:id="@+id/fab"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="20dp"
+                android:contentDescription="Agregar recordatorio"
+                app:srcCompat="@drawable/ic_add" />
         </FrameLayout>
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/nav"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:menu="@menu/tabs" />
     </LinearLayout>
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="20dp"
-        android:contentDescription="Agregar recordatorio"
-        app:srcCompat="@drawable/ic_add" />
 </FrameLayout>

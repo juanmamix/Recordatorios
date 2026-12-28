@@ -18,6 +18,7 @@ object Reconciler {
     private fun runLocked(context: Context) {
         val ctx = context.applicationContext
         try {
+            ListWidget.refresh(ctx)
             if (!CalendarRepo.hasPermission(ctx)) return
             val cal = CalendarRepo.findCalendar(ctx)
             if (cal == null) {

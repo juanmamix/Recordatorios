@@ -74,3 +74,41 @@ class ActionReceiver : BroadcastReceiver() {
         Reconciler.run(ctx)
     }
 }
+
+/** Toques en el widget: tildar / destildar un ítem, o pedir sincronización. */
+class WidgetReceiver : BroadcastReceiver() {
+    companion object {
+        const val ACTION_TOGGLE = "com.juanmamix.recordatorios.TILDAR"
+        const val ACTION_SYNC = "com.juanmamix.recordatorios.SINCRONIZAR"
+        const val EXTRA_LIST_ID = "listId"
+        const val EXTRA_INDEX = "index"
+        const val EXTRA_TEXT = "text"
+        const val EXTRA_DONE = "done"
+    }
+
+    override fun onReceive(context: Context, intent: Intent) = async {
+        val ctx = context.applicationContext
+        try {
+            when (intent.action) {
+                ACTION_TOGGLE -> {
+                    val listId = intent.getLongExtra(EXTRA_LIST_ID, -1)
+                    val text = intent.getStringExtra(EXTRA_TEXT)
+                    // Los encabezados mandan un intent vacío.
+                    if (listId >= 0 && text != null) {
+                        ListRepo.setDone(
+                            ctx, listId, intent.getIntExtra(EXTRA_INDEX, -1), text,
+                            intent.getBooleanExtra(EXTRA_DONE, true),
+                        )
+                    }
+                }
+                ACTION_SYNC -> CalendarRepo.findCalendar(ctx)?.let { CalendarRepo.requestSync(it) }
+            }
+        } catch (e: Exception) {
+            Log.e("WidgetReceiver", "No se pudo actualizar la lista", e)
+            Handler(Looper.getMainLooper()).post {
+                Toast.makeText(ctx, "No pude actualizar la lista: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+        ListWidget.refresh(ctx)
+    }
+}

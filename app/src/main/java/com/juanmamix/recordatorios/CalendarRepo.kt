@@ -95,6 +95,8 @@ object CalendarRepo {
         )?.use { c ->
             while (c.moveToNext()) {
                 if (!c.isNull(6) && c.getInt(6) == Events.STATUS_CANCELED) continue
+                // Las listas viven en el mismo calendario pero no son recordatorios.
+                if (ListFormat.isListTitle(c.getString(3))) continue
                 val r = Reminder(
                     eventId = c.getLong(0),
                     begin = c.getLong(1),

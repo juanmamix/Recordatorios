@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.DatePickerDialog
 import android.app.NotificationManager
 import android.app.TimePickerDialog
+import android.content.Context
 import android.content.Intent
 import android.database.ContentObserver
 import android.net.Uri
@@ -29,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
@@ -42,6 +44,17 @@ import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        private const val EXTRA_LISTS = "lists"
+        private const val EXTRA_NEW_LIST = "newList"
+
+        /** Abrir directo en la pestaña de listas (desde el widget). */
+        fun listsIntent(ctx: Context, newList: Boolean = false): Intent =
+            Intent(ctx, MainActivity::class.java)
+                .putExtra(EXTRA_LISTS, true)
+                .putExtra(EXTRA_NEW_LIST, newList)
+    }
+
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private lateinit var adapter: ReminderAdapter
@@ -51,6 +64,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var empty: TextView
     private lateinit var fab: FloatingActionButton
     private var calendar: CalendarInfo? = null
+    private lateinit var nav: BottomNavigationView
+    private lateinit var listsAdapter: ListsAdapter
+    private lateinit var recycler: RecyclerView
+    private var reminders: List<Reminder> = emptyList()
+    private var lists: List<Checklist> = emptyList()
+    private var newListRequested = false
+
+    private val showingLists: Boolean get() = nav.selectedItemId == R.id.tab_lists
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
@@ -66,7 +87,7 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
+            WindowInsetsCompat.CONSUMED
         }
         setSupportActionBar(findViewById<MaterialToolbar>(R.id.toolbar))
 
@@ -77,13 +98,39 @@ class MainActivity : AppCompatActivity() {
         fab = findViewById(R.id.fab)
 
         adapter = ReminderAdapter(onCheck = ::markDone, onClick = { showEditor(it) })
-        findViewById<RecyclerView>(R.id.list).apply {
-            layoutManager = LinearLayoutManager(this@MainActivity)
-            adapter = this@MainActivity.adapter
+        listsAdapter = ListsAdapter { startActivity(ListActivity.intent(this, it.eventId)) }
+        recycler = findViewById(R.id.list)
+        recycler.layoutManager = LinearLayoutManager(this)
+        fab.setOnClickListener { if (showingLists) newList() else showEditor(null) }
+        nav = findViewById(R.id.nav)
+        nav.setOnItemSelectedListener {
+            // selectedItemId recién cambia después de este callback.
+            show(it.itemId == R.id.tab_lists)
+            true
         }
-        fab.setOnClickListener { showEditor(null) }
+        if (savedInstanceState != null) {
+            nav.selectedItemId = savedInstanceState.getInt("tab", R.id.tab_reminders)
+        }
+        show(showingLists)
+        if (savedInstanceState == null) handleIntent(intent)
 
         askPermissionsIfNeeded()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+        refresh()
+    }
+
+    private fun handleIntent(intent: Intent) {
+        if (intent.getBooleanExtra(EXTRA_LISTS, false)) nav.selectedItemId = R.id.tab_lists
+        newListRequested = intent.getBooleanExtra(EXTRA_NEW_LIST, false)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("tab", nav.selectedItemId)
     }
 
     override fun onResume() {
@@ -143,29 +190,60 @@ class MainActivity : AppCompatActivity() {
         permissionLauncher.launch(perms.toTypedArray())
     }
 
-    /** Recarga la lista y revisa notificaciones/alarma. */
+    /** Recarga recordatorios y listas, y revisa notificaciones/alarma. */
     private fun refresh() {
         if (!CalendarRepo.hasPermission(this)) {
-            showList(emptyList())
+            reminders = emptyList()
+            lists = emptyList()
+            show(showingLists)
             updateBanner(null, calendarChecked = false)
             return
         }
         io.execute {
             val cal = CalendarRepo.findCalendar(this)
-            val list = cal?.let { CalendarRepo.pending(this, it.id) } ?: emptyList()
+            val pending = cal?.let { CalendarRepo.pending(this, it.id) } ?: emptyList()
+            val all = cal?.let { ListRepo.all(this, it.id) } ?: emptyList()
             Reconciler.run(this)
             main.post {
                 calendar = cal
-                showList(list)
+                reminders = pending
+                lists = all
+                show(showingLists)
                 updateBanner(cal, calendarChecked = true)
+                if (newListRequested && cal?.writable == true) {
+                    newListRequested = false
+                    newList()
+                }
             }
         }
     }
 
-    private fun showList(list: List<Reminder>) {
-        adapter.items = list
-        empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+    /** Dibuja la pestaña elegida. */
+    private fun show(listsTab: Boolean) {
+        adapter.items = reminders
+        listsAdapter.items = lists
+        val wanted = if (listsTab) listsAdapter else adapter
+        if (recycler.adapter !== wanted) recycler.adapter = wanted
+        empty.text = if (listsTab) "No hay listas todavía.\nTocá + para crear una." else "Nada pendiente 🎉"
+        empty.visibility = if (wanted.itemCount == 0) View.VISIBLE else View.GONE
+        fab.contentDescription = if (listsTab) "Nueva lista" else "Agregar recordatorio"
         fab.isEnabled = calendar?.writable == true
+        supportActionBar?.title = getString(if (listsTab) R.string.tab_lists else R.string.app_name)
+    }
+
+    private fun newList() {
+        val cal = calendar ?: return
+        promptText("Nueva lista", "") { name ->
+            io.execute {
+                val result = runCatching { ListRepo.create(this, cal.id, name) }
+                ListWidget.refresh(applicationContext)
+                main.post {
+                    result.onSuccess { startActivity(ListActivity.intent(this, it, add = true)) }
+                        .onFailure { toastError(it) }
+                    refresh()
+                }
+            }
+        }
     }
 
     /** Muestra el primer problema que impide que la app funcione bien, con un botón para arreglarlo. */

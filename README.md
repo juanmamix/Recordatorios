@@ -1,6 +1,6 @@
 # Recordatorios
 
-App Android personal de recordatorios que usa como base un calendario aparte de Google
+App Android personal de recordatorios y listas que usa como base un calendario aparte de Google
 Calendar llamado **Recordatorios**. La app lee y escribe ese calendario a través del
 Calendar Provider de Android (el calendario sincronizado del teléfono), así que cualquier
 recordatorio que se cree o se mueva desde Google Calendar o desde Claude aparece solo.
@@ -28,7 +28,58 @@ recordatorio que se cree o se mueva desde Google Calendar o desde Claude aparece
   segundos; además revisa cada 15 minutos por las dudas.
 
 Un evento pendiente es cualquier evento del calendario "Recordatorios" cuyo título **no**
-empiece con `✅`. Para que Claude marque algo como hecho, alcanza con agregar `✅ ` al título.
+empiece con `✅` ni con `📋`. Para que Claude marque algo como hecho, alcanza con agregar `✅ ` al título.
+
+## Listas
+
+Listas tipo Keep (súper, valija, pendientes sin fecha) con ítems para tildar.
+
+- **En la app**, pestaña **Listas**: **+** crea una lista. Dentro de una lista se agregan ítems
+  abajo, se tildan, se tocan para editarlos o borrarlos, y el menú (⋮) permite cambiar el
+  nombre, borrar los tildados o borrar la lista.
+- **Widget**: mantener apretada la pantalla de inicio → Widgets → Recordatorios → **Listas**.
+  Al agregarlo pregunta si mostrar todas las listas o una sola.
+  Tocar un ítem lo tilda o destilda sin abrir la app; **⟳** sincroniza, **+** agrega y el
+  título abre la app.
+
+### Formato en el calendario (para Claude o para editar a mano)
+
+Cada lista es **un evento** del calendario "Recordatorios". No aparece como recordatorio ni suena.
+
+| Campo | Valor |
+|---|---|
+| Título | `📋 ` + nombre de la lista, p. ej. `📋 Súper` |
+| Fecha | Todo el día, **1 de enero de 2035** (fecha fija, ver abajo) |
+| Descripción | Un ítem por línea: `☐ ` pendiente, `✅ ` hecho |
+| Repetición / avisos | Ninguno |
+
+```
+☐ Leche
+☐ Pan
+✅ Café
+```
+
+La app reconoce las listas por el `📋` del título, **no** por la fecha. La fecha fija lejana evita
+que las listas ensucien la agenda, y que el teléfono deje de sincronizarlas cuando quedan viejas.
+
+Al leer, la app es tolerante: una línea sin casilla cuenta como pendiente; también entiende
+`[ ]` / `[x]`, viñetas (`- `) y el HTML que genera el editor web de Google Calendar. Cuando la app
+guarda un cambio, reescribe la descripción en el formato canónico de arriba.
+
+**Instrucciones para Claude** (con el conector de Google Calendar):
+
+- *Ver las listas*: buscar en el calendario "Recordatorios" los eventos del 1/1/2035 (o buscar `📋`).
+- *Crear*: un evento de todo el día el 2035-01-01 en el calendario "Recordatorios", con el título
+  y la descripción de la tabla.
+- *Editar*: **leer el evento justo antes**, cambiar solo las líneas necesarias y guardar la
+  descripción completa, para no pisar lo que se tildó en el teléfono.
+- *Borrar*: eliminar el evento.
+
+Por ejemplo, alcanza con pedir: *"agregá huevos y yerba a la lista Súper del calendario
+Recordatorios (formato del README de la app)"*.
+
+Si el teléfono y el chat cambian **la misma lista** antes de que el teléfono sincronice, puede
+quedar solo uno de los dos cambios. Tocar **⟳** en el widget antes de tildar trae lo último.
 
 ## Instalar
 
@@ -51,5 +102,7 @@ Cada push compila el APK con GitHub Actions (`.github/workflows/build.yml`): que
 artefacto del run y como release `build-N`. El APK está firmado con una clave fija que está
 en el repo (`app/recordatorios.keystore`), así cada versión se instala encima de la anterior
 sin desinstalar. Es una app personal, no para Play Store.
+
+Antes de compilar se corren los tests del formato de listas (`./gradlew testReleaseUnitTest`).
 
 Localmente: `./gradlew assembleRelease` (requiere Android SDK).

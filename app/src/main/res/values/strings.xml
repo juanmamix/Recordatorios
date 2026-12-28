@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Recordatorios</string>
+    <string name="tab_lists">Listas</string>
+    <string name="widget_name">Listas</string>
+    <string name="widget_description">Ver y tildar tus listas</string>
 </resources>
