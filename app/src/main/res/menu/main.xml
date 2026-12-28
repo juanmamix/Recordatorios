@@ -2,5 +2,6 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/action_sync" android:title="Sincronizar ahora" />
     <item android:id="@+id/action_repeat" android:title="Repetir aviso…" />
+    <item android:id="@+id/action_theme" android:title="Tema…" />
     <item android:id="@+id/action_battery" android:title="Ajustes de batería" />
 </menu>

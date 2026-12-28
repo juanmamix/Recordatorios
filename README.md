@@ -51,7 +51,9 @@ Los títulos que empiezan con `📋` son listas, no recordatorios.
 
 Interfaz inspirada en iOS: títulos grandes, filas agrupadas en tarjetas, casillas redondas y
 efecto vidrio (desenfoque real en la barra inferior en Android 12 o superior; en versiones
-anteriores queda translúcida). Tiene modo claro y oscuro.
+anteriores queda translúcida). Tiene tema claro y oscuro: el botón de sol / luna, arriba, los
+alterna, y en el menú (⋮) → **Tema…** se puede volver a "Según el teléfono". El widget sigue
+siempre el tema del teléfono.
 
 ## Listas
 

@@ -1,6 +1,7 @@
 package com.juanmamix.recordatorios
 
 import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
 
 /** Ajustes de la app. */
 object Prefs {
@@ -14,6 +15,20 @@ object Prefs {
 
     fun setRepeatMinutes(ctx: Context, minutes: Int) {
         prefs(ctx).edit().putInt("repetir_minutos", minutes).apply()
+    }
+
+    /** Tema de la app: claro, oscuro o el que tenga el teléfono (por defecto). */
+    val THEMES = listOf(
+        AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM to "Según el teléfono",
+        AppCompatDelegate.MODE_NIGHT_NO to "Claro",
+        AppCompatDelegate.MODE_NIGHT_YES to "Oscuro",
+    )
+
+    fun theme(ctx: Context): Int = prefs(ctx).getInt("tema", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+
+    fun setTheme(ctx: Context, mode: Int) {
+        prefs(ctx).edit().putInt("tema", mode).apply()
+        AppCompatDelegate.setDefaultNightMode(mode)
     }
 
     fun describeRepeat(minutes: Int): String = when {

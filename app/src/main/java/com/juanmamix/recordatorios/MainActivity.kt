@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
@@ -20,12 +21,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -109,6 +112,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tabReminders).setOnClickListener { selectTab(false) }
         findViewById<View>(R.id.tabLists).setOnClickListener { selectTab(true) }
         findViewById<View>(R.id.menuButton).setOnClickListener(::showMenu)
+        setUpThemeButton()
         selectTab(savedInstanceState?.getBoolean("lists") == true)
         if (savedInstanceState == null) handleIntent(intent)
 
@@ -155,11 +159,40 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, "Sincronizando con Google…", Toast.LENGTH_SHORT).show()
                 }
                 R.id.action_repeat -> showRepeatDialog()
+                R.id.action_theme -> showThemeDialog()
                 R.id.action_battery -> openBatterySettings()
             }
             true
         }
         popup.show()
+    }
+
+    /** Sol / luna: alterna entre claro y oscuro con un toque. */
+    private fun setUpThemeButton() {
+        val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        findViewById<ImageButton>(R.id.themeButton).apply {
+            setImageResource(if (dark) R.drawable.ic_sun else R.drawable.ic_moon)
+            contentDescription = if (dark) "Cambiar a tema claro" else "Cambiar a tema oscuro"
+            setOnClickListener {
+                Prefs.setTheme(
+                    this@MainActivity,
+                    if (dark) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES,
+                )
+            }
+        }
+    }
+
+    private fun showThemeDialog() {
+        val current = Prefs.THEMES.indexOfFirst { it.first == Prefs.theme(this) }.coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Tema")
+            .setSingleChoiceItems(Prefs.THEMES.map { it.second }.toTypedArray(), current) { d, which ->
+                d.dismiss()
+                Prefs.setTheme(this, Prefs.THEMES[which].first)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun selectTab(lists: Boolean) {
