@@ -34,6 +34,9 @@ object CalendarRepo {
     const val LOOKBACK_DAYS = 30L
     private const val LOOKAHEAD_DAYS = 365L
 
+    /** Lo que está en espera se sigue viendo mucho más tiempo, para que no se pierda. */
+    private const val WAITING_LOOKBACK_DAYS = 365L
+
     fun hasPermission(ctx: Context): Boolean =
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -78,11 +81,14 @@ object CalendarRepo {
         }
     }
 
-    /** Recordatorios no hechos, desde hace [LOOKBACK_DAYS] días hasta dentro de un año, ordenados por hora. */
+    /**
+     * Recordatorios no hechos, desde hace [LOOKBACK_DAYS] días (los en espera,
+     * [WAITING_LOOKBACK_DAYS]) hasta dentro de un año, ordenados por hora.
+     */
     fun pending(ctx: Context, calendarId: Long): List<Reminder> {
         val now = System.currentTimeMillis()
         val builder = Instances.CONTENT_URI.buildUpon()
-        ContentUris.appendId(builder, now - LOOKBACK_DAYS * DAY - DAY)
+        ContentUris.appendId(builder, now - WAITING_LOOKBACK_DAYS * DAY - DAY)
         ContentUris.appendId(builder, now + LOOKAHEAD_DAYS * DAY)
         val proj = arrayOf(
             Instances.EVENT_ID, Instances.BEGIN, Instances.END, Instances.TITLE,
@@ -104,7 +110,8 @@ object CalendarRepo {
                     allDay = c.getInt(4) != 0,
                     recurring = !c.getString(5).isNullOrBlank(),
                 )
-                if (!r.state.closed && r.alertTime >= now - LOOKBACK_DAYS * DAY) out += r
+                val oldWaiting = r.state == ReminderState.WAITING && !r.recurring
+                if (!r.state.closed && (oldWaiting || r.alertTime >= now - LOOKBACK_DAYS * DAY)) out += r
             }
         }
         return out.sortedBy { it.alertTime }
@@ -148,6 +155,10 @@ object CalendarRepo {
     /** Cambia el prefijo de estado del título. Devuelve el id del evento modificado. */
     fun setState(ctx: Context, r: Reminder, state: ReminderState): Long =
         writeInstance(ctx, r, ContentValues().apply { put(Events.TITLE, state.compose(r.text)) })
+
+    /** Pasa a [state] y además lo mueve a [newStart]. */
+    fun moveAndSetState(ctx: Context, r: Reminder, newStart: Long, state: ReminderState): Long =
+        writeInstance(ctx, r, timeValues(r, newStart).apply { put(Events.TITLE, state.compose(r.text)) })
 
     /** Deshace un "hecho": vuelve a poner el título original. */
     fun setTitle(ctx: Context, eventId: Long, title: String) {

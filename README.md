@@ -20,8 +20,13 @@ recordatorio que se cree o se mueva desde Google Calendar o desde Claude aparece
   menú (⋮) → **Repetir aviso…**: no repetir, 15 min, 30 min, 1 h, 2 h o 3 h.
 - **Deslizar la notificación**: no cambia el calendario; vuelve a aparecer a los 10 minutos.
 - **Lista**: agrupa en Vencidos, Hoy, Mañana, Próximos y En espera (de los últimos 30 días y
-  el próximo año). Tildar = hecho (con "Deshacer"). Tocar = la misma hoja de opciones, más
+  el próximo año; lo que está en espera, desde hace un año). Tildar = hecho (con "Deshacer"). Tocar = la misma hoja de opciones, más
   **Editar**. Botón **+** = agregar.
+- **Aviso de en espera**: los lunes a las 18:00, si hay algo en espera, llega una notificación
+  que lo enumera y pregunta si sacarlo de espera: **Sacar todos**, **Elegir…** (marcar cuáles) o
+  **Dejar así**. En el menú (⋮) → **Aviso de en espera…** se cambia a todos los días, se cambia
+  la hora, se apaga o se ve en el momento (**Ver ahora**). Lo que sale de espera y ya venció
+  avisa enseguida; si tenía más de 30 días, además pasa a la fecha y hora actuales.
 - **Eventos de todo el día** suenan a las 9:00.
 - **Eventos que se repiten**: hecho/posponer/editar afecta solo esa fecha (crea una excepción
   en la serie), no toda la serie.
@@ -44,7 +49,7 @@ resto del título no cambia.
 | Cancelado | `❌ Llamar al banco` | No se muestra |
 
 Si Claude reprograma un recordatorio en espera y tiene que volver a sonar, hay que quitarle el `⏸️ `.
-Como los demás eventos de la lista, uno en espera deja de verse 30 días después de su fecha.
+Uno en espera se sigue viendo hasta un año después de su fecha (los demás, 30 días).
 Los títulos que empiezan con `📋` son listas, no recordatorios.
 
 ## Diseño
@@ -131,6 +136,6 @@ artefacto del run y como release `build-N`. El APK está firmado con una clave f
 en el repo (`app/recordatorios.keystore`), así cada versión se instala encima de la anterior
 sin desinstalar. Es una app personal, no para Play Store.
 
-Antes de compilar se corren los tests del formato de listas (`./gradlew testReleaseUnitTest`).
+Antes de compilar se corren los tests (formato de listas, estados y horarios) (`./gradlew testReleaseUnitTest`).
 
 Localmente: `./gradlew assembleRelease` (requiere Android SDK).

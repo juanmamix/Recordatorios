@@ -23,6 +23,7 @@ object Reconciler {
             val cal = CalendarRepo.findCalendar(ctx)
             if (cal == null) {
                 Notifier.sync(ctx, emptyList(), 0L)
+                WaitingNotifier.cancel(ctx)
                 AlarmScheduler.schedule(ctx, null)
                 return
             }
@@ -44,7 +45,8 @@ object Reconciler {
             // o la siguiente repetición de uno vencido que sigue sin hacerse.
             val repeat = Prefs.repeatMinutes(ctx)
             val repeats = due.filter { it.state == ReminderState.PENDING }.mapNotNull { AlertStore.nextRepeat(it, now, repeat) }
-            val next = (pending.map { it.alertTime } + hidden.values + repeats).filter { it > now }.minOrNull()
+            val waitingSlot = listOfNotNull(WaitingNotifier.sync(ctx, pending, now))
+            val next = (pending.map { it.alertTime } + hidden.values + repeats + waitingSlot).filter { it > now }.minOrNull()
             AlarmScheduler.schedule(ctx, next)
         } catch (e: Exception) {
             Log.e("Reconciler", "Error revisando recordatorios", e)

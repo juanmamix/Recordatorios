@@ -2,6 +2,7 @@ package com.juanmamix.recordatorios
 
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
+import java.time.LocalTime
 
 /** Ajustes de la app. */
 object Prefs {
@@ -15,6 +16,33 @@ object Prefs {
 
     fun setRepeatMinutes(ctx: Context, minutes: Int) {
         prefs(ctx).edit().putInt("repetir_minutos", minutes).apply()
+    }
+
+    /** Aviso periódico de lo que está en espera: cada cuánto y a qué hora. */
+    fun waitingFrequency(ctx: Context): WaitingFrequency =
+        WaitingFrequency.entries.firstOrNull { it.name == prefs(ctx).getString("espera_frecuencia", null) }
+            ?: WaitingSchedule.DEFAULT_FREQUENCY
+
+    fun waitingTime(ctx: Context): LocalTime {
+        val default = WaitingSchedule.DEFAULT_TIME.toSecondOfDay() / 60
+        val minutes = prefs(ctx).getInt("espera_minutos", default)
+        return LocalTime.of(minutes / 60, minutes % 60)
+    }
+
+    /** Desde cuándo se cuentan los turnos (0 = todavía nunca). */
+    fun waitingLastSlot(ctx: Context): Long = prefs(ctx).getLong("espera_ultimo", 0L)
+
+    fun setWaitingLastSlot(ctx: Context, at: Long) {
+        prefs(ctx).edit().putLong("espera_ultimo", at).apply()
+    }
+
+    /** Guarda el horario nuevo; el primer aviso es en el próximo turno, no enseguida. */
+    fun setWaitingSchedule(ctx: Context, frequency: WaitingFrequency, time: LocalTime) {
+        prefs(ctx).edit()
+            .putString("espera_frecuencia", frequency.name)
+            .putInt("espera_minutos", time.hour * 60 + time.minute)
+            .putLong("espera_ultimo", System.currentTimeMillis())
+            .apply()
     }
 
     /** Tema de la app: claro, oscuro o el que tenga el teléfono (por defecto). */

@@ -75,6 +75,23 @@ class ActionReceiver : BroadcastReceiver() {
     }
 }
 
+/** Botones del aviso de "en espera". */
+class WaitingReceiver : BroadcastReceiver() {
+    companion object {
+        const val ACTION_RESUME = "com.juanmamix.recordatorios.SACAR_DE_ESPERA"
+        const val ACTION_KEEP = "com.juanmamix.recordatorios.DEJAR_EN_ESPERA"
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val ctx = context.applicationContext
+        WaitingNotifier.cancel(ctx)
+        if (intent.action != ACTION_RESUME) return
+        val keys = intent.getStringArrayExtra(WaitingNotifier.EXTRA_KEYS)?.toSet() ?: return
+        val result = goAsync()
+        resumeWaiting(ctx, keys) { result.finish() }
+    }
+}
+
 /** Toques en el widget: tildar / destildar un ítem, o pedir sincronización. */
 class WidgetReceiver : BroadcastReceiver() {
     companion object {

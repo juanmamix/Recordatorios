@@ -8,6 +8,7 @@ class App : Application() {
         super.onCreate()
         AppCompatDelegate.setDefaultNightMode(Prefs.theme(this))
         Notifier.createChannel(this)
+        WaitingNotifier.createChannel(this)
         Workers.ensure(this)
     }
 }

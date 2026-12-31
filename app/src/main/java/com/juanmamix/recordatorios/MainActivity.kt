@@ -160,6 +160,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 R.id.action_repeat -> showRepeatDialog()
                 R.id.action_theme -> showThemeDialog()
+                R.id.action_waiting -> showWaitingDialog()
                 R.id.action_battery -> openBatterySettings()
             }
             true
@@ -181,6 +182,38 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
+    }
+
+    /** Cada cuánto preguntar por lo que está en espera, y a qué hora. */
+    private fun showWaitingDialog() {
+        val options = WaitingFrequency.entries
+        val time = Prefs.waitingTime(this)
+        val labels = options.map { if (it == WaitingFrequency.OFF) it.label else "${it.label} a las $time" }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Aviso de en espera")
+            .setSingleChoiceItems(labels.toTypedArray(), Prefs.waitingFrequency(this).ordinal) { d, which ->
+                d.dismiss()
+                val frequency = options[which]
+                saveWaiting(frequency, time)
+                if (frequency != WaitingFrequency.OFF) {
+                    TimePickerDialog(this, { _, h, m -> saveWaiting(frequency, LocalTime.of(h, m)) },
+                        time.hour, time.minute, true).show()
+                }
+            }
+            .setNeutralButton("Ver ahora") { _, _ -> showWaitingNow() }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun saveWaiting(frequency: WaitingFrequency, time: LocalTime) {
+        Prefs.setWaitingSchedule(this, frequency, time)
+        io.execute { Reconciler.run(this) }
+    }
+
+    private fun showWaitingNow() {
+        val items = WaitingNotifier.waiting(reminders)
+        if (items.isEmpty()) Toast.makeText(this, "No hay nada en espera", Toast.LENGTH_SHORT).show()
+        else WaitingNotifier.show(this, items, silent = false)
     }
 
     private fun showThemeDialog() {

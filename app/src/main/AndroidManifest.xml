@@ -41,6 +41,13 @@
             android:theme="@style/Theme.Recordatorios.Transparent" />
 
         <activity
+            android:name=".WaitingActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Recordatorios.Transparent" />
+
+        <activity
             android:name=".ListActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity" />
@@ -83,6 +90,10 @@
 
         <receiver
             android:name=".ActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".WaitingReceiver"
             android:exported="false" />
 
         <receiver
