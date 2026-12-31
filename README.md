@@ -24,7 +24,7 @@ recordatorio que se cree o se mueva desde Google Calendar o desde Claude aparece
   **Editar**. Botón **+** = agregar.
 - **Aviso de en espera**: los lunes a las 18:00, si hay algo en espera, llega una notificación
   que lo enumera y pregunta si sacarlo de espera: **Sacar todos**, **Elegir…** (marcar cuáles) o
-  **Dejar así**. En el menú (⋮) → **Aviso de en espera…** se cambia a todos los días, se cambia
+  **Dejar así** (no cambia nada y vuelve a preguntar en el próximo turno). En el menú (⋮) → **Aviso de en espera…** se cambia a todos los días, se cambia
   la hora, se apaga o se ve en el momento (**Ver ahora**). Lo que sale de espera y ya venció
   avisa enseguida; si tenía más de 30 días, además pasa a la fecha y hora actuales.
 - **Eventos de todo el día** suenan a las 9:00.
